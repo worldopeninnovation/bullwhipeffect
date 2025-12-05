@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Toilet Paper Panic: Arcade Edition</title>
+    <title>Toilet Paper Panic: Bullwhip Edition</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Roboto:wght@400;700&display=swap');
 
@@ -22,7 +22,7 @@
             left: 0;
             width: 100%;
             height: 100%;
-            pointer-events: none; /* Let clicks pass through to canvas controls */
+            pointer-events: none;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
@@ -79,12 +79,15 @@
             box-shadow: 0 8px 0 #1e8449;
             transition: transform 0.1s, box-shadow 0.1s;
             text-transform: uppercase;
-            animation: pulse 2s infinite;
         }
 
         #btn-order:active {
             transform: translateY(4px);
             box-shadow: 0 4px 0 #1e8449;
+        }
+
+        #btn-order.panic-pulse {
+            animation: pulse 0.5s infinite;
         }
 
         #btn-order.disabled {
@@ -122,12 +125,12 @@
         .hidden { display: none !important; }
 
         @keyframes pulse {
-            0% { transform: scale(1); }
-            50% { transform: scale(1.05); }
-            100% { transform: scale(1); }
+            0% { transform: scale(1); box-shadow: 0 8px 0 #1e8449; }
+            50% { transform: scale(1.05); box-shadow: 0 8px 0 #c0392b; }
+            100% { transform: scale(1); box-shadow: 0 8px 0 #1e8449; }
         }
 
-        /* News Ticker for Panic */
+        /* News Ticker & Panic Prompt */
         #news-ticker {
             position: absolute;
             top: 80px;
@@ -143,13 +146,34 @@
         }
         #news-ticker.active { transform: translateX(0); }
 
+        #panic-prompt {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3rem;
+            font-family: 'Press Start 2P';
+            color: yellow;
+            background: rgba(192, 57, 43, 0.8);
+            padding: 20px;
+            border: 5px solid red;
+            pointer-events: none;
+            text-align: center;
+            z-index: 99;
+            animation: flash 0.3s infinite alternate;
+        }
+        @keyframes flash {
+            from { opacity: 1; }
+            to { opacity: 0.7; }
+        }
+
     </style>
 </head>
 <body>
 
     <div id="ui-layer">
         <header>
-            <h1>🧻 PANIC SIMULATOR</h1>
+            <h1>🧻 SUPPLY CHAIN ARCADE</h1>
             <div class="stats">
                 <div class="stat-box">
                     <div class="stat-val" id="score-angry">0</div>
@@ -167,6 +191,7 @@
         </header>
 
         <div id="news-ticker">BREAKING NEWS: MYSTERY VIRUS! TOILET PAPER SHORTAGE FEARS!</div>
+        <div id="panic-prompt" class="hidden">ORDER MORE! RAPIDLY!</div>
 
         <div id="controls">
             <button id="btn-order">ORDER TRUCK (Click!)</button>
@@ -177,22 +202,22 @@
         <h1 style="color: #fff; margin-bottom: 20px;">SUPPLY CHAIN ARCADE</h1>
         <p style="text-align: center; max-width: 600px; line-height: 1.5;">
             Customers are coming. <br>
-            Click <strong>ORDER TRUCK</strong> to get stock from the Distributor.<br>
-            But be careful... shipments take time.<br>
+            Click **ORDER TRUCK** to get stock from the Distributor. <br>
+            But be careful... shipments take time. <br>
             If you order too much, you'll drown in waste later!
         </p>
         <button class="menu-btn" onclick="startGame()">START GAME</button>
     </div>
 
     <div id="game-over-screen" class="hidden">
-        <h1 style="color: #fff;">GAME OVER</h1>
-        <p id="end-reason">Simulation Ended</p>
+        <h1 style="color: #fff;">SIMULATION ENDED</h1>
+        <p id="end-reason">Result:</p>
         <div style="text-align: left; margin: 20px;">
             <p>😡 Angry Customers: <span id="final-angry">0</span></p>
             <p>🗑️ Wasted Stock: <span id="final-waste">0</span></p>
         </div>
         <p style="color: yellow; font-size: 0.8rem; max-width: 500px; text-align: center;">
-            Did you see the huge line of trucks arrive AFTER the panic ended? That is the Bullwhip Effect.
+            THE BULLWHIP: Your rapid, small orders caused the Factory to start shipping massive, non-stop convoys of trucks. They all arrived *after* demand had collapsed, creating huge waste!
         </p>
         <button class="menu-btn" onclick="location.reload()">RETRY</button>
     </div>
@@ -201,18 +226,18 @@
 
 <script>
 /**
- * TOILET PAPER PANIC: ARCADE EDITION
- * A Canvas-based simulation of the Bullwhip Effect
+ * TOILET PAPER PANIC: ARCADE EDITION (Updated for 30-second duration)
  */
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
 // --- Game Constants ---
-const GAME_DURATION = 90; // Seconds
-const PANIC_START = 15;
-const PANIC_END = 45;
-const SCREEN_PADDING = 50;
+const GAME_DURATION = 30; // Changed from 60 to 30 seconds
+const PANIC_START = 5;    // Start panic earlier
+const PANIC_END = 15;     // End panic earlier
+const RETAIL_TRUCK_SIZE = 5;      
+const BULLWHIP_SHIPMENT_UNITS = 30; 
 
 // Colors
 const C_BG = "#2c3e50";
@@ -221,8 +246,7 @@ const C_TP = "#ecf0f1";
 const C_RETAIL = "#27ae60";
 const C_DIST = "#e67e22";
 const C_FACT = "#8e44ad";
-const C_ANGRY = "#c0392b";
-const C_TRUCK = "#f1c40f";
+const C_TRUCK = "#f1c40f"; 
 
 // --- Game State ---
 let lastTime = 0;
@@ -230,44 +254,28 @@ let gameTime = 0;
 let isPlaying = false;
 let angryCount = 0;
 let wasteCount = 0;
+let distOrdersToFactory = 0; 
+let factorySmokeTimer = 0; 
 
-// Entities
 const consumers = [];
 const trucks = [];
 const particles = [];
 
-const retail = {
-    x: 100, y: 0, w: 120, h: 150,
-    stock: 20, maxStock: 60,
-    label: "YOU", color: C_RETAIL
-};
+const retail = { x: 100, y: 0, w: 120, h: 150, stock: 20, maxStock: 60, label: "YOU", color: C_RETAIL };
+const dist = { x: 0, y: 0, w: 120, h: 150, stock: 50, maxStock: 100, pendingOrders: 0, cooldown: 0, label: "DISTRIBUTOR", color: C_DIST };
+const factory = { x: 0, y: 0, w: 120, h: 150, stock: 100, productionTimer: 0, productionRate: 60, label: "FACTORY", color: C_FACT, maxStock: 150 };
 
-const dist = {
-    x: 0, y: 0, w: 120, h: 150,
-    stock: 50, maxStock: 100,
-    pendingOrders: 0,
-    cooldown: 0,
-    label: "DISTRIBUTOR", color: C_DIST
-};
-
-const factory = {
-    x: 0, y: 0, w: 120, h: 150,
-    stock: 100,
-    productionTimer: 0,
-    productionRate: 60, // frames per unit (lower is faster)
-    label: "FACTORY", color: C_FACT
-};
-
-// Spawning Logic
 let spawnTimer = 0;
-let spawnRate = 120; // Frames between customers
+let spawnRate = 120; 
 
 // --- Setup ---
+const btnOrder = document.getElementById('btn-order');
+const panicPrompt = document.getElementById('panic-prompt');
+
 function resize() {
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
     
-    // Position Buildings
     const groundY = canvas.height - 250;
     
     retail.x = 100;
@@ -283,7 +291,7 @@ window.addEventListener('resize', resize);
 resize();
 
 // --- Input ---
-document.getElementById('btn-order').addEventListener('mousedown', () => {
+btnOrder.addEventListener('mousedown', () => {
     if(!isPlaying) return;
     playerOrder();
 });
@@ -298,11 +306,7 @@ function startGame() {
 }
 
 function playerOrder() {
-    // Send a visual "signal" to distributor
     createParticle(retail.x + retail.w, retail.y + 20, '✉️', dist.x);
-    
-    // Logic: Tell distributor we want goods
-    // Distributor logic runs in update loop
     dist.pendingOrders++;
 }
 
@@ -315,20 +319,20 @@ function loop(timestamp) {
     update(dt);
     draw();
 
-    // UI Updates
+    // --- UI Updates & Prompts ---
     document.getElementById('score-angry').innerText = angryCount;
     document.getElementById('score-waste').innerText = Math.floor(wasteCount);
     const timeLeft = Math.max(0, GAME_DURATION - gameTime);
-    document.getElementById('time-display').innerText = Math.floor(timeLeft);
+    document.getElementById('time-display').innerText = Math.floor(timeLeft).toString().padStart(2, '0') + ':00';
 
-    // Panic Ticker
-    const ticker = document.getElementById('news-ticker');
     if(gameTime > PANIC_START && gameTime < PANIC_END) {
-        ticker.classList.add('active');
-        ticker.innerText = "⚠️ PANIC BUYING IN EFFECT! TRIPLE DEMAND! ⚠️";
-    } else if (gameTime > PANIC_END) {
-        ticker.innerText = "PANIC OVER. DEMAND DROPPING TO NORMAL.";
-        setTimeout(() => ticker.classList.remove('active'), 3000);
+        panicPrompt.classList.remove('hidden');
+        btnOrder.classList.add('panic-pulse');
+        document.getElementById('news-ticker').classList.add('active');
+    } else {
+        panicPrompt.classList.add('hidden');
+        btnOrder.classList.remove('panic-pulse');
+        if (gameTime > PANIC_END) document.getElementById('news-ticker').classList.remove('active');
     }
 
     if(gameTime >= GAME_DURATION) endGame();
@@ -337,37 +341,34 @@ function loop(timestamp) {
 
 function update(dt) {
     // 1. Difficulty / Spawn Rate Control
-    let currentSpawnRate = 100; // Normal
+    let currentSpawnRate = 100; 
     if (gameTime > PANIC_START && gameTime < PANIC_END) {
         currentSpawnRate = 20; // Extreme Panic
     } else if (gameTime > PANIC_END) {
-        currentSpawnRate = 120; // Slow calm down
+        currentSpawnRate = 150; // Slow calm down
     }
     
-    // 2. Spawn Consumers
     spawnTimer++;
     if(spawnTimer > currentSpawnRate) {
         spawnConsumer();
         spawnTimer = 0;
     }
 
-    // 3. Update Consumers
+    // 2. Update Consumers (Movement and Consumption)
     for(let i = consumers.length - 1; i >= 0; i--) {
         const c = consumers[i];
-        
         if(c.state === 'walking_in') {
             c.x += c.speed;
-            // Arrived at shop
             if(c.x > retail.x + 10) {
                 if(retail.stock > 0) {
                     retail.stock--;
                     c.hasItem = true;
                     c.emoji = '😀';
-                    createParticle(c.x, c.y - 30, '-1', null, 'red');
+                    createParticle(c.x, c.y - 30, '-1', null, '#2ecc71');
                 } else {
                     c.emoji = '😡';
                     angryCount++;
-                    createParticle(c.x, c.y - 30, '😡', null);
+                    createParticle(c.x, c.y - 30, '❌', null, '#c0392b');
                 }
                 c.state = 'walking_out';
             }
@@ -377,18 +378,16 @@ function update(dt) {
         }
     }
 
-    // 4. Update Trucks
+    // 3. Update Trucks (Movement and Delivery)
     for(let i = trucks.length - 1; i >= 0; i--) {
         const t = trucks[i];
-        // Move towards destination
         const dx = t.destX - t.x;
         const distToDest = Math.abs(dx);
         
         if(distToDest < 5) {
-            // Arrived
             if(t.to === 'retail') {
                 retail.stock += t.amount;
-                createParticle(retail.x, retail.y, `+${t.amount}`, null, '#2ecc71');
+                createParticle(retail.x, retail.y, `+${t.amount}`, null, C_TRUCK);
             } else if (t.to === 'dist') {
                 dist.stock += t.amount;
             }
@@ -398,74 +397,93 @@ function update(dt) {
         }
     }
 
-    // 5. Update Particles
+    // 4. Update Particles
     for(let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.life--;
         p.y -= 1;
-        if(p.destX) {
-            p.x += (p.destX - p.x) * 0.1; // Seek destination
-        }
+        if(p.destX) p.x += (p.destX - p.x) * 0.1; 
         if(p.life <= 0) particles.splice(i, 1);
     }
 
-    // 6. AI Logic (The Bullwhip)
+    // 5. AI Logic (The Bullwhip Trigger)
     
-    // DISTRIBUTOR AI
-    // It processes pending orders from player
+    // DISTRIBUTOR AI (Fulfilling Player Orders)
     if(dist.pendingOrders > 0 && dist.cooldown <= 0) {
-        // Send a truck to retailer
-        if(dist.stock > 0) {
-            let shipment = Math.min(dist.stock, 5); // 5 items per truck
-            dist.stock -= shipment;
-            spawnTruck(dist.x, retail.x, shipment, 'retail');
+        if(dist.stock >= RETAIL_TRUCK_SIZE) {
+            dist.stock -= RETAIL_TRUCK_SIZE;
+            spawnTruck(dist.x, retail.x, RETAIL_TRUCK_SIZE, 'retail', 5);
             dist.pendingOrders--;
-            dist.cooldown = 20; // Delay between truck launches
+            dist.cooldown = 15; 
         }
     }
     if(dist.cooldown > 0) dist.cooldown--;
 
-    // Distributor Restocking Logic (Reactions)
-    // If stock gets low, it orders form Factory.
-    // THE TRAP: If pending orders are high (player spamming), Distributor panics and orders HUGE amounts.
-    let distTarget = 50;
-    if(dist.pendingOrders > 5) distTarget = 150; // Panic multiplier
+
+    // Distributor Restocking Logic (Amplification)
     
-    if(dist.stock < distTarget && Math.random() < 0.02) {
-        // Send order to factory
-        let orderSize = 20;
-        if(dist.pendingOrders > 10) orderSize = 50; // Massive order
-        spawnTruck(factory.x, dist.x, orderSize, 'dist'); // Factory ships instantly (simplified)
-        // Factory consumes "raw materials" logic simplified: infinite source
+    // CONDITION 1: BULLWHIP AMPLIFICATION (ONLY DURING PANIC)
+    if (gameTime > PANIC_START && gameTime < PANIC_END) {
+        // Trigger condition: Player is ordering heavily AND distributor stock is getting low
+        if (dist.pendingOrders > 3 || dist.stock < 30) { 
+            // BULLWHIP ACTION: Order a massive shipment split into small trucks.
+            if (Math.random() < 0.08) { // Increased frequency during panic
+                let totalShipment = BULLWHIP_SHIPMENT_UNITS; 
+                let numTrucks = totalShipment / RETAIL_TRUCK_SIZE;
+                
+                // Spawn a chain of standard trucks from Factory
+                for(let i = 0; i < numTrucks; i++) {
+                    if (factory.stock >= RETAIL_TRUCK_SIZE) {
+                        factory.stock -= RETAIL_TRUCK_SIZE;
+                        // Spawning trucks with a horizontal offset creates the visible 'line'
+                        spawnTruck(factory.x - (i * 10), dist.x, RETAIL_TRUCK_SIZE, 'dist', 3);
+                        distOrdersToFactory += 0.5; // Track the high signal for Factory production
+                    }
+                }
+            }
+        }
+    } else {
+        // CONDITION 2: NORMAL REPLENISHMENT (OUTSIDE PANIC)
+        if (dist.stock < 30) { // Simple low stock check outside panic
+             if (Math.random() < 0.01) { // Very low frequency for normal replenishment
+                 spawnTruck(factory.x, dist.x, RETAIL_TRUCK_SIZE * 2, 'dist', 4); // Small replenishment
+             }
+        }
     }
 
+
     // FACTORY AI (Production)
-    // Ramps up production speed if demand was high recently
-    if(gameTime > PANIC_START && gameTime < PANIC_END + 5) {
-        factory.productionRate = 10; // Super fast production
-    } else {
-        factory.productionRate = 60; // Normal
-    }
+    factorySmokeTimer++;
     
+    factory.productionRate = 60; 
+    if(distOrdersToFactory > 0) {
+        factory.productionRate = Math.max(5, 60 - (distOrdersToFactory * 10)); 
+    }
+
     factory.productionTimer++;
     if(factory.productionTimer > factory.productionRate) {
         factory.stock++;
         factory.productionTimer = 0;
     }
 
-    // 7. Waste Calculation
-    if(retail.stock > retail.maxStock) wasteCount += 0.1;
-    if(dist.stock > dist.maxStock) wasteCount += 0.1;
+    // Slowly reduce the amplification signal
+    if(gameTime > PANIC_END && distOrdersToFactory > 0) {
+        distOrdersToFactory -= 0.01;
+        if (distOrdersToFactory < 0) distOrdersToFactory = 0;
+    }
+
+    // 6. Waste Calculation
+    if(retail.stock > retail.maxStock) wasteCount += 0.2;
+    if(dist.stock > dist.maxStock) wasteCount += 0.4; 
+    if(factory.stock > factory.maxStock) wasteCount += 0.5;
 }
 
 // --- Drawing ---
 
 function draw() {
-    // Clear
     ctx.fillStyle = C_BG;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Draw Road
     const roadY = retail.y + retail.h;
     ctx.fillStyle = C_ROAD;
     ctx.fillRect(0, roadY - 20, canvas.width, 40);
@@ -477,52 +495,38 @@ function draw() {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Draw Buildings & Stock
     drawBuilding(retail);
     drawBuilding(dist);
     drawBuilding(factory);
-
-    // Draw Factory Conveyor
-    drawFactoryAnimation();
+    
+    drawFactorySmoke(); 
 
     // Draw Consumers
     ctx.font = "30px Arial";
     consumers.forEach(c => {
         ctx.save();
         ctx.translate(c.x, c.y);
-        // Bobbing animation
         ctx.translate(0, Math.sin(gameTime * 10 + c.offset) * 5);
         ctx.fillText(c.emoji, -15, 0);
-        if(c.hasItem) {
-            ctx.fillStyle = "#fff";
-            ctx.fillRect(10, 0, 10, 10);
-        }
         ctx.restore();
     });
 
-    // Draw Trucks
+    // Draw Trucks (Single Visual Style)
     trucks.forEach(t => {
         ctx.save();
         ctx.translate(t.x, roadY - 25);
-        if(t.destX < t.x) ctx.scale(-1, 1); // Flip if moving left
+        if(t.destX < t.x) ctx.scale(-1, 1); 
         
-        // Truck Body
+        // Standard Truck Body (yellow)
         ctx.fillStyle = C_TRUCK;
-        ctx.fillRect(-20, -15, 40, 25);
-        ctx.fillStyle = "#f39c12";
-        ctx.fillRect(20, -5, 10, 15); // Cab
-        
-        // Load (TP)
-        if(t.amount > 10) {
-            ctx.fillStyle = "#fff";
-            ctx.fillRect(-15, -25, 30, 10); // Big load
-        }
+        ctx.fillRect(-20, -15, 40, 25); 
+        ctx.fillStyle = "#f39c12"; // Cab color
+        ctx.fillRect(20, -5, 10, 15); 
         
         // Wheels
         ctx.fillStyle = "#000";
         ctx.beginPath(); arc(ctx, -10, 10, 5);
         ctx.beginPath(); arc(ctx, 10, 10, 5);
-        ctx.beginPath(); arc(ctx, 25, 10, 5);
         
         ctx.restore();
     });
@@ -534,6 +538,24 @@ function draw() {
         ctx.fillText(p.text, p.x, p.y);
     });
 }
+
+function drawFactorySmoke() {
+    // Factory Smoke Logic
+    factorySmokeTimer++;
+    if (factorySmokeTimer > 10) { 
+        // Only show heavy smoke when production is fast
+        if (factory.productionRate < 30) {
+            createParticle(factory.x + factory.w - 10, factory.y, '💨', null, '#aaa');
+        } else {
+            // Low output smoke
+            if (factorySmokeTimer % 30 === 0) {
+                 createParticle(factory.x + factory.w - 10, factory.y, '☁️', null, '#aaa');
+            }
+        }
+        factorySmokeTimer = 0;
+    }
+}
+
 
 function drawBuilding(b) {
     // Base
@@ -553,8 +575,6 @@ function drawBuilding(b) {
     // Stock Piles (TP)
     const tpSize = 10;
     const cols = Math.floor((b.w - 20) / tpSize);
-    
-    // Limit visual stock to prevent crashing canvas
     let visualStock = Math.min(b.stock, 200);
     
     ctx.fillStyle = C_TP;
@@ -564,18 +584,10 @@ function drawBuilding(b) {
         const x = b.x + 10 + (col * tpSize);
         const y = (b.y + b.h - 10) - (row * tpSize) - tpSize;
         
-        // If overflowing, turn red
-        if(b.maxStock && i > b.maxStock) ctx.fillStyle = "#e74c3c";
+        if(b.maxStock && i > b.maxStock) ctx.fillStyle = "#e74c3c"; // Red for waste
         else ctx.fillStyle = C_TP;
 
         ctx.fillRect(x + 1, y + 1, tpSize - 2, tpSize - 2);
-    }
-}
-
-function drawFactoryAnimation() {
-    // Simple smoke particles above factory
-    if(gameTime % 0.5 < 0.1) {
-        createParticle(factory.x + factory.w/2, factory.y, '☁️', null, '#aaa');
     }
 }
 
@@ -598,13 +610,13 @@ function spawnConsumer() {
     });
 }
 
-function spawnTruck(startX, destX, amount, to) {
+function spawnTruck(startX, destX, amount, to, speed = 4) {
     trucks.push({
         x: startX,
         destX: destX,
         amount: amount,
         to: to,
-        speed: 4
+        speed: speed
     });
 }
 
