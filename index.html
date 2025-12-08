@@ -3,14 +3,22 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Toilet Paper Panic: Bullwhip Edition</title>
+    <title>The Bullwhip Effect</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Roboto:wght@400;700&display=swap');
+
+        :root {
+            --ui-font-family: 'Press Start 2P', cursive;
+            --main-text-color: #f1c40f;
+            --danger-color: #c0392b;
+            --success-color: #2ecc71;
+            --bg-color: #2c3e50;
+        }
 
         body {
             margin: 0;
             overflow: hidden;
-            background: #2c3e50;
+            background: var(--bg-color);
             font-family: 'Roboto', sans-serif;
             color: white;
             user-select: none;
@@ -28,36 +36,54 @@
             justify-content: space-between;
         }
 
-        /* HUD */
+        /* --- Header (Top Center) --- */
         header {
             background: rgba(0,0,0,0.5);
             padding: 15px;
             display: flex;
-            justify-content: space-between;
+            justify-content: center;
             align-items: center;
             border-bottom: 2px solid #fff;
+            position: relative;
         }
 
         h1 {
-            font-family: 'Press Start 2P', cursive;
+            font-family: var(--ui-font-family);
             font-size: 1.2rem;
             margin: 0;
-            color: #f1c40f;
-            text-shadow: 2px 2px #c0392b;
-        }
-
-        .stats {
-            display: flex;
-            gap: 20px;
-            font-weight: bold;
-        }
-        .stat-box {
+            color: var(--main-text-color);
+            text-shadow: 2px 2px var(--danger-color);
             text-align: center;
         }
-        .stat-label { font-size: 0.8rem; opacity: 0.7; }
-        .stat-val { font-size: 1.2rem; }
 
-        /* Controls */
+        /* --- Main Stats --- */
+        #central-stats {
+            pointer-events: none;
+            position: absolute;
+            top: 150px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 40px;
+            padding: 10px 20px;
+            background: rgba(0,0,0,0.5);
+            border-radius: 5px;
+            transition: opacity 0.3s;
+        }
+        .stats-box {
+            text-align: center;
+            font-weight: bold;
+        }
+        .stats-label { font-size: 0.9rem; opacity: 0.7; }
+        .stats-val { 
+            font-size: 2.2rem;
+            font-family: var(--ui-font-family);
+            color: var(--success-color);
+            transition: color 0.3s;
+        }
+        #val-angry { color: var(--danger-color); }
+        
+        /* --- Controls --- */
         #controls {
             pointer-events: auto;
             padding: 20px;
@@ -68,10 +94,10 @@
         }
 
         #btn-order {
-            background: #27ae60;
-            border: 4px solid #2ecc71;
+            background: var(--success-color);
+            border: 4px solid #1e8449;
             color: white;
-            font-family: 'Press Start 2P', cursive;
+            font-family: var(--ui-font-family);
             font-size: 1.2rem;
             padding: 20px 40px;
             border-radius: 10px;
@@ -86,56 +112,13 @@
             box-shadow: 0 4px 0 #1e8449;
         }
 
-        #btn-order.panic-pulse {
-            animation: pulse 0.5s infinite;
-        }
-
-        #btn-order.disabled {
-            background: #7f8c8d;
-            border-color: #95a5a6;
-            box-shadow: none;
-            cursor: not-allowed;
-            animation: none;
-        }
-
-        /* Overlays */
-        #start-screen, #game-over-screen {
-            position: absolute;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.85);
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            pointer-events: auto;
-            z-index: 100;
-        }
-
-        button.menu-btn {
-            margin-top: 20px;
-            padding: 15px 30px;
-            font-size: 1.5rem;
-            font-family: 'Press Start 2P';
-            background: #e74c3c;
-            color: white;
-            border: none;
-            cursor: pointer;
-        }
-
-        .hidden { display: none !important; }
-
-        @keyframes pulse {
-            0% { transform: scale(1); box-shadow: 0 8px 0 #1e8449; }
-            50% { transform: scale(1.05); box-shadow: 0 8px 0 #c0392b; }
-            100% { transform: scale(1); box-shadow: 0 8px 0 #1e8449; }
-        }
-
-        /* News Ticker & Panic Prompt */
+        #btn-order.panic-pulse { animation: pulse 0.5s infinite; }
+        
         #news-ticker {
             position: absolute;
             top: 80px;
             width: 100%;
-            background: #c0392b;
+            background: var(--danger-color);
             color: white;
             font-weight: bold;
             padding: 5px 0;
@@ -152,7 +135,7 @@
             left: 50%;
             transform: translate(-50%, -50%);
             font-size: 3rem;
-            font-family: 'Press Start 2P';
+            font-family: var(--ui-font-family);
             color: yellow;
             background: rgba(192, 57, 43, 0.8);
             padding: 20px;
@@ -161,6 +144,70 @@
             text-align: center;
             z-index: 99;
             animation: flash 0.3s infinite alternate;
+        }
+        .hidden { display: none !important; }
+
+        /* --- Start Screen --- */
+        #start-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            pointer-events: auto;
+            z-index: 100;
+        }
+
+        /* --- End Game Message (Centered White Box Position) --- */
+        #end-game-message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 70%;
+            max-width: 800px;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            z-index: 200;
+            border: 2px solid #fff;
+            pointer-events: auto; /* Ensures buttons inside are clickable */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .bullwhip-explanation {
+            margin-top: 15px;
+            font-size: 1rem;
+            line-height: 1.6;
+            color: #ccc;
+        }
+
+        .menu-btn {
+            margin-top: 25px;
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            font-family: var(--ui-font-family);
+            background: var(--danger-color);
+            color: white;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+        
+        .menu-btn:hover {
+            background: #e74c3c;
+        }
+
+        /* Animations */
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 8px 0 #1e8449; }
+            50% { transform: scale(1.05); box-shadow: 0 8px 0 var(--danger-color); }
+            100% { transform: scale(1); box-shadow: 0 8px 0 #1e8449; }
         }
         @keyframes flash {
             from { opacity: 1; }
@@ -173,25 +220,43 @@
 
     <div id="ui-layer">
         <header>
-            <h1>🧻 SUPPLY CHAIN ARCADE</h1>
-            <div class="stats">
-                <div class="stat-box">
-                    <div class="stat-val" id="score-angry">0</div>
-                    <div class="stat-label">Angry Customers</div>
-                </div>
-                <div class="stat-box">
-                    <div class="stat-val" id="score-waste">0</div>
-                    <div class="stat-label">Wasted Stock</div>
-                </div>
-                <div class="stat-box">
-                    <div class="stat-val" id="time-display">00:00</div>
-                    <div class="stat-label">Time</div>
-                </div>
-            </div>
+            <h1>🧻 THE BULLWHIP EFFECT</h1>
         </header>
 
-        <div id="news-ticker">BREAKING NEWS: MYSTERY VIRUS! TOILET PAPER SHORTAGE FEARS!</div>
+        <div id="central-stats">
+            <div class="stats-box">
+                <div class="stats-val" id="val-angry">0</div>
+                <div class="stats-label">Angry Customers</div>
+            </div>
+            <div class="stats-box">
+                <div class="stats-val" id="val-waste">0</div>
+                <div class="stats-label">Wasted Stock</div>
+            </div>
+            <div class="stats-box">
+                <div class="stats-val" id="val-time">40:00</div>
+                <div class="stats-label">Time Left</div>
+            </div>
+        </div>
+
+        <div id="news-ticker">BREAKING NEWS: COVID-19 PANDEMIC - FEARS OF TOILET PAPER SHORTAGE!</div>
         <div id="panic-prompt" class="hidden">ORDER MORE! RAPIDLY!</div>
+
+        <div id="end-game-message" class="hidden">
+            <h1 style="color: var(--main-text-color); margin-top:0; font-size: 2rem;">GAME OVER</h1>
+            
+            <p id="end-explanation" class="bullwhip-explanation">
+                The Bullwhip Effect occurs when small changes in consumer demand create progressively larger fluctuations in inventory and orders up the supply chain.
+            </p>
+            
+            <p class="bullwhip-explanation">
+                Your heavy ordering (Retailer), driven by panic, amplified into a massive overreaction (Factory), leading to huge waste once the consumer demand returned to normal.
+            </p>
+            
+            <p id="final-scores" style="font-weight: bold; margin-top: 20px; font-size: 1.2rem;">
+                </p>
+
+            <button class="menu-btn" onclick="location.reload()">RETRY</button>
+        </div>
 
         <div id="controls">
             <button id="btn-order">ORDER TRUCK (Click!)</button>
@@ -199,8 +264,8 @@
     </div>
 
     <div id="start-screen">
-        <h1 style="color: #fff; margin-bottom: 20px;">SUPPLY CHAIN ARCADE</h1>
-        <p style="text-align: center; max-width: 600px; line-height: 1.5;">
+        <h1 style="color: white; font-size: 2rem; margin-bottom: 20px;">THE BULLWHIP EFFECT</h1>
+                <p style="text-align: center; max-width: 600px; line-height: 1.5; margin-top: 30px;">
             Customers are coming. <br>
             Click **ORDER TRUCK** to get stock from the Distributor. <br>
             But be careful... shipments take time. <br>
@@ -209,33 +274,21 @@
         <button class="menu-btn" onclick="startGame()">START GAME</button>
     </div>
 
-    <div id="game-over-screen" class="hidden">
-        <h1 style="color: #fff;">SIMULATION ENDED</h1>
-        <p id="end-reason">Result:</p>
-        <div style="text-align: left; margin: 20px;">
-            <p>😡 Angry Customers: <span id="final-angry">0</span></p>
-            <p>🗑️ Wasted Stock: <span id="final-waste">0</span></p>
-        </div>
-        <p style="color: yellow; font-size: 0.8rem; max-width: 500px; text-align: center;">
-            THE BULLWHIP: Your rapid, small orders caused the Factory to start shipping massive, non-stop convoys of trucks. They all arrived *after* demand had collapsed, creating huge waste!
-        </p>
-        <button class="menu-btn" onclick="location.reload()">RETRY</button>
-    </div>
-
     <canvas id="gameCanvas"></canvas>
 
 <script>
 /**
- * TOILET PAPER PANIC: ARCADE EDITION (Updated for 30-second duration)
+ * THE BULLWHIP EFFECT
  */
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
 // --- Game Constants ---
-const GAME_DURATION = 30; // Changed from 60 to 30 seconds
-const PANIC_START = 5;    // Start panic earlier
-const PANIC_END = 15;     // End panic earlier
+const GAME_DURATION = 40; 
+const PANIC_START = 10;   
+const PANIC_PROMPT_START = 20; 
+const PANIC_END = 30;     
 const RETAIL_TRUCK_SIZE = 5;      
 const BULLWHIP_SHIPMENT_UNITS = 30; 
 
@@ -268,9 +321,12 @@ const factory = { x: 0, y: 0, w: 120, h: 150, stock: 100, productionTimer: 0, pr
 let spawnTimer = 0;
 let spawnRate = 120; 
 
-// --- Setup ---
+// --- DOM Elements ---
 const btnOrder = document.getElementById('btn-order');
 const panicPrompt = document.getElementById('panic-prompt');
+const newsTicker = document.getElementById('news-ticker');
+const centralStats = document.getElementById('central-stats');
+const endGameMessage = document.getElementById('end-game-message');
 
 function resize() {
     canvas.width = window.innerWidth;
@@ -320,19 +376,27 @@ function loop(timestamp) {
     draw();
 
     // --- UI Updates & Prompts ---
-    document.getElementById('score-angry').innerText = angryCount;
-    document.getElementById('score-waste').innerText = Math.floor(wasteCount);
+    document.getElementById('val-angry').innerText = angryCount;
+    document.getElementById('val-waste').innerText = Math.floor(wasteCount);
     const timeLeft = Math.max(0, GAME_DURATION - gameTime);
-    document.getElementById('time-display').innerText = Math.floor(timeLeft).toString().padStart(2, '0') + ':00';
+    document.getElementById('val-time').innerText = Math.floor(timeLeft).toString().padStart(2, '0') + ':00';
 
-    if(gameTime > PANIC_START && gameTime < PANIC_END) {
+    // News Strip Control (10s)
+    if(gameTime > PANIC_START && gameTime < PANIC_END + 5) {
+        newsTicker.classList.add('active');
+    } else {
+        newsTicker.classList.remove('active');
+    }
+
+    // Panic Prompt Control (20s) & Central Stats Hide
+    if(gameTime > PANIC_PROMPT_START && gameTime < PANIC_END) {
         panicPrompt.classList.remove('hidden');
         btnOrder.classList.add('panic-pulse');
-        document.getElementById('news-ticker').classList.add('active');
+        centralStats.style.opacity = '0'; // Hide stats to prevent overlap
     } else {
         panicPrompt.classList.add('hidden');
         btnOrder.classList.remove('panic-pulse');
-        if (gameTime > PANIC_END) document.getElementById('news-ticker').classList.remove('active');
+        centralStats.style.opacity = '1'; // Show stats
     }
 
     if(gameTime >= GAME_DURATION) endGame();
@@ -354,7 +418,7 @@ function update(dt) {
         spawnTimer = 0;
     }
 
-    // 2. Update Consumers (Movement and Consumption)
+    // 2. Update Consumers
     for(let i = consumers.length - 1; i >= 0; i--) {
         const c = consumers[i];
         if(c.state === 'walking_in') {
@@ -378,7 +442,7 @@ function update(dt) {
         }
     }
 
-    // 3. Update Trucks (Movement and Delivery)
+    // 3. Update Trucks
     for(let i = trucks.length - 1; i >= 0; i--) {
         const t = trucks[i];
         const dx = t.destX - t.x;
@@ -406,9 +470,9 @@ function update(dt) {
         if(p.life <= 0) particles.splice(i, 1);
     }
 
-    // 5. AI Logic (The Bullwhip Trigger)
+    // 5. AI Logic
     
-    // DISTRIBUTOR AI (Fulfilling Player Orders)
+    // DISTRIBUTOR AI
     if(dist.pendingOrders > 0 && dist.cooldown <= 0) {
         if(dist.stock >= RETAIL_TRUCK_SIZE) {
             dist.stock -= RETAIL_TRUCK_SIZE;
@@ -420,41 +484,33 @@ function update(dt) {
     if(dist.cooldown > 0) dist.cooldown--;
 
 
-    // Distributor Restocking Logic (Amplification)
-    
-    // CONDITION 1: BULLWHIP AMPLIFICATION (ONLY DURING PANIC)
-    if (gameTime > PANIC_START && gameTime < PANIC_END) {
-        // Trigger condition: Player is ordering heavily AND distributor stock is getting low
+    // Distributor Restocking Logic
+    if (gameTime > PANIC_PROMPT_START && gameTime < PANIC_END) {
         if (dist.pendingOrders > 3 || dist.stock < 30) { 
-            // BULLWHIP ACTION: Order a massive shipment split into small trucks.
-            if (Math.random() < 0.08) { // Increased frequency during panic
+            if (Math.random() < 0.08) { 
                 let totalShipment = BULLWHIP_SHIPMENT_UNITS; 
                 let numTrucks = totalShipment / RETAIL_TRUCK_SIZE;
                 
-                // Spawn a chain of standard trucks from Factory
                 for(let i = 0; i < numTrucks; i++) {
                     if (factory.stock >= RETAIL_TRUCK_SIZE) {
                         factory.stock -= RETAIL_TRUCK_SIZE;
-                        // Spawning trucks with a horizontal offset creates the visible 'line'
                         spawnTruck(factory.x - (i * 10), dist.x, RETAIL_TRUCK_SIZE, 'dist', 3);
-                        distOrdersToFactory += 0.5; // Track the high signal for Factory production
+                        distOrdersToFactory += 0.5; 
                     }
                 }
             }
         }
     } else {
-        // CONDITION 2: NORMAL REPLENISHMENT (OUTSIDE PANIC)
-        if (dist.stock < 30) { // Simple low stock check outside panic
-             if (Math.random() < 0.01) { // Very low frequency for normal replenishment
-                 spawnTruck(factory.x, dist.x, RETAIL_TRUCK_SIZE * 2, 'dist', 4); // Small replenishment
+        if (dist.stock < 30) { 
+             if (Math.random() < 0.01) { 
+                 spawnTruck(factory.x, dist.x, RETAIL_TRUCK_SIZE * 2, 'dist', 4); 
              }
         }
     }
 
 
-    // FACTORY AI (Production)
+    // FACTORY AI
     factorySmokeTimer++;
-    
     factory.productionRate = 60; 
     if(distOrdersToFactory > 0) {
         factory.productionRate = Math.max(5, 60 - (distOrdersToFactory * 10)); 
@@ -466,7 +522,6 @@ function update(dt) {
         factory.productionTimer = 0;
     }
 
-    // Slowly reduce the amplification signal
     if(gameTime > PANIC_END && distOrdersToFactory > 0) {
         distOrdersToFactory -= 0.01;
         if (distOrdersToFactory < 0) distOrdersToFactory = 0;
@@ -511,19 +566,17 @@ function draw() {
         ctx.restore();
     });
 
-    // Draw Trucks (Single Visual Style)
+    // Draw Trucks
     trucks.forEach(t => {
         ctx.save();
         ctx.translate(t.x, roadY - 25);
         if(t.destX < t.x) ctx.scale(-1, 1); 
         
-        // Standard Truck Body (yellow)
         ctx.fillStyle = C_TRUCK;
         ctx.fillRect(-20, -15, 40, 25); 
-        ctx.fillStyle = "#f39c12"; // Cab color
+        ctx.fillStyle = "#f39c12"; 
         ctx.fillRect(20, -5, 10, 15); 
         
-        // Wheels
         ctx.fillStyle = "#000";
         ctx.beginPath(); arc(ctx, -10, 10, 5);
         ctx.beginPath(); arc(ctx, 10, 10, 5);
@@ -540,14 +593,11 @@ function draw() {
 }
 
 function drawFactorySmoke() {
-    // Factory Smoke Logic
     factorySmokeTimer++;
     if (factorySmokeTimer > 10) { 
-        // Only show heavy smoke when production is fast
         if (factory.productionRate < 30) {
             createParticle(factory.x + factory.w - 10, factory.y, '💨', null, '#aaa');
         } else {
-            // Low output smoke
             if (factorySmokeTimer % 30 === 0) {
                  createParticle(factory.x + factory.w - 10, factory.y, '☁️', null, '#aaa');
             }
@@ -558,21 +608,17 @@ function drawFactorySmoke() {
 
 
 function drawBuilding(b) {
-    // Base
     ctx.fillStyle = b.color;
     ctx.fillRect(b.x, b.y, b.w, b.h);
     
-    // Label
     ctx.fillStyle = "#fff";
     ctx.font = "14px Roboto";
     ctx.textAlign = "center";
     ctx.fillText(b.label, b.x + b.w/2, b.y - 10);
 
-    // Interior (Darker)
     ctx.fillStyle = "rgba(0,0,0,0.3)";
     ctx.fillRect(b.x + 10, b.y + 10, b.w - 20, b.h - 20);
 
-    // Stock Piles (TP)
     const tpSize = 10;
     const cols = Math.floor((b.w - 20) / tpSize);
     let visualStock = Math.min(b.stock, 200);
@@ -584,7 +630,7 @@ function drawBuilding(b) {
         const x = b.x + 10 + (col * tpSize);
         const y = (b.y + b.h - 10) - (row * tpSize) - tpSize;
         
-        if(b.maxStock && i > b.maxStock) ctx.fillStyle = "#e74c3c"; // Red for waste
+        if(b.maxStock && i > b.maxStock) ctx.fillStyle = "#e74c3c"; 
         else ctx.fillStyle = C_TP;
 
         ctx.fillRect(x + 1, y + 1, tpSize - 2, tpSize - 2);
@@ -632,9 +678,13 @@ function createParticle(x, y, text, destX, color) {
 
 function endGame() {
     isPlaying = false;
-    document.getElementById('game-over-screen').classList.remove('hidden');
-    document.getElementById('final-angry').innerText = angryCount;
-    document.getElementById('final-waste').innerText = Math.floor(wasteCount);
+    // Show End Game UI elements
+    endGameMessage.classList.remove('hidden');
+    btnOrder.disabled = true;
+
+    // Update final score text with emojis
+    document.getElementById('final-scores').innerText = 
+        `Final Score: 😡 Angry Customers (${angryCount}) | 🗑️ Wasted Stock (${Math.floor(wasteCount)})`;
 }
 
 </script>
